@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(npx tsc *)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(npx tsx *)",
+      "Bash(echo \"TC:$?\")",
+      "Bash(echo \"---TC:$?---\")",
+      "Bash(node --import tsx --test test/*.test.ts)",
+      "Bash(echo \"BUILD:$?\")",
+      "Bash(node -e ' *)",
+      "Bash(node -e \"console.log\\('puppeteer:', !!require.resolve\\('puppeteer'\\)\\)\")",
+      "Bash(node -e \"console.log\\('playwright:', require\\('playwright/package.json'\\).version\\)\")",
+      "Bash(rm -f \"C:/Users/DIVYAN~1/AppData/Local/Temp/claude/c--projects-Website-ststus/2c4ee42a-9e2f-4c27-8de8-eda7569ed969/scratchpad/page.html\")",
+      "Bash(rm -rf dist)",
+      "Bash(grep -n '`' src/api/server.ts)",
+      "Bash(grep -vE \"LANDING_PAGE_HTML = |^</html>|const html|return \\\\`|\\\\`;\")",
+      "Bash(grep -n 'rgba\\(\\\\|#[0-9a-fA-F]\\\\{3,6\\\\}\\\\|color-mix' src/api/server.ts)",
+      "Bash(grep -nE 'rgba|#[0-9a-fA-F]{3,6}|color-mix' src/api/server.ts)"
+    ]
+  }
+}

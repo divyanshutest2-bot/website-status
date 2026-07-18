@@ -37,6 +37,21 @@ const downtimeStore = new DowntimeStore(
 const MAX_BODY_BYTES = 64 * 1024;
 
 /**
+ * CORS headers applied to JSON responses.
+ *
+ * The API is public and read-only (it performs outbound checks and returns a
+ * report; it stores no user data and requires no credentials), so allowing any
+ * origin lets the endpoint be called directly from browser JavaScript on other
+ * sites. Credentials are deliberately not allowed.
+ */
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
+/**
  * The interactive single-page UI served at `/`. Self-contained (inline CSS and
  * JS, no external assets) so the API needs no static-file hosting. The page
  * calls the same `/check` endpoint the API exposes.
@@ -1088,6 +1103,13 @@ export async function handleRequest(
 ): Promise<void> {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
 
+  // CORS preflight: browsers send OPTIONS before cross-origin POSTs.
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, CORS_HEADERS);
+    res.end();
+    return;
+  }
+
   // Root path: serve a small landing page documenting the API so that opening
   // the server in a browser is useful rather than a bare 404.
   if (req.method === 'GET' && url.pathname === '/') {
@@ -1290,6 +1312,8 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown): void
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(payload),
+    // Public read-only API: allow calls from browser JS on any origin.
+    ...CORS_HEADERS,
   });
   res.end(payload);
 }

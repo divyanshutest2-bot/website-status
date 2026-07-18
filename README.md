@@ -115,14 +115,116 @@ npm run build && npm start   # listens on http://localhost:3000 (PORT env to ove
 | GET    | `/health`               | Liveness probe → `{ "ok": true }`    |
 | GET    | `/check?url=<url>`      | Check a site; options as query params |
 | POST   | `/check`                | Body: `{ "url": "...", "options": {} }` |
+| GET    | `/favicon.ico`          | Brand icon (SVG)                     |
 
-Query options: `timeout`, `maxRedirects`, `retries`, `userAgent`, `ipFamily`.
+---
+
+## API guide — "is this website down?"
+
+The endpoint you want is **`GET /check?url=<domain>`**. It returns JSON; the
+single field that answers the question is **`status`**.
+
+| `status`    | Meaning                                                    | Treat as |
+| ----------- | ---------------------------------------------------------- | -------- |
+| `"UP"`      | Site responded normally (2xx/3xx, and 401/403)              | **Online** |
+| `"WARNING"` | Site responded, but with an error code (429, 5xx)           | Online but degraded |
+| `"DOWN"`    | Unreachable — DNS failure, refused, timeout, TLS failure    | **Offline** |
+
+So the minimal check is `status !== "DOWN"` for "is it reachable", or
+`status === "UP"` for "is it fully healthy".
+
+### CORS
+
+The API sends `Access-Control-Allow-Origin: *` on all JSON responses and handles
+`OPTIONS` preflight, so you can call it **directly from browser JavaScript** on
+any origin. It is read-only and takes no credentials.
+
+### Quick examples
+
+**curl**
 
 ```bash
+# Full report
 curl "http://localhost:3000/check?url=google.com"
+
+# Just the status
+curl -s "http://localhost:3000/check?url=google.com" | jq -r .status
+
+# With options
 curl -X POST http://localhost:3000/check \
   -H 'Content-Type: application/json' \
   -d '{"url":"example.com","options":{"timeout":8000}}'
+```
+
+**Browser / Node (fetch)**
+
+```js
+async function isSiteDown(url) {
+  const res = await fetch(
+    `http://localhost:3000/check?url=${encodeURIComponent(url)}`
+  );
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  const data = await res.json();
+
+  return {
+    down: data.status === 'DOWN',
+    status: data.status,          // UP | WARNING | DOWN
+    httpStatus: data.httpStatus,  // e.g. 200, or null if unreachable
+    responseTime: data.responseTime,
+    reason: data.error,           // human-readable reason, null when fine
+  };
+}
+
+const result = await isSiteDown('google.com');
+console.log(result.down ? 'Site is DOWN' : `Site is ${result.status}`);
+```
+
+**Python**
+
+```python
+import requests
+
+def is_site_down(url: str) -> bool:
+    r = requests.get("http://localhost:3000/check", params={"url": url}, timeout=20)
+    r.raise_for_status()
+    return r.json()["status"] == "DOWN"
+
+print("DOWN" if is_site_down("google.com") else "UP")
+```
+
+### Query options
+
+All optional, usable as query params on `GET` or inside `options` on `POST`:
+
+| Option         | Type            | Default | Description                        |
+| -------------- | --------------- | ------- | ---------------------------------- |
+| `timeout`      | number (ms)     | `10000` | Per-operation timeout              |
+| `maxRedirects` | number          | `5`     | Redirects to follow before failing |
+| `retries`      | number          | `2`     | Retry attempts on transient errors |
+| `userAgent`    | string          | built-in| Custom `User-Agent` header         |
+| `ipFamily`     | `4` \| `6`      | auto    | Force IPv4 or IPv6                 |
+
+```bash
+curl "http://localhost:3000/check?url=example.com&timeout=5000&retries=1&ipFamily=4"
+```
+
+### Responses you should handle
+
+| HTTP | When                                   | Body                                    |
+| ---- | -------------------------------------- | --------------------------------------- |
+| 200  | Check completed (site may be UP or DOWN) | Full report (see schema below)         |
+| 400  | Missing/invalid `url`, or bad JSON body | `{ "error": "..." }`                    |
+| 500  | Unexpected server error                 | `{ "error": "...", "message": "..." }`  |
+
+**Important:** a site being **down still returns HTTP 200** — the check
+succeeded, its *result* is `DOWN`. Only inspect `status` to judge the site;
+use the HTTP code to judge the *API call itself*.
+
+```js
+const res = await fetch(url);
+if (!res.ok) { /* the API failed — not the site */ }
+const data = await res.json();
+if (data.status === 'DOWN') { /* the site is down */ }
 ```
 
 ---

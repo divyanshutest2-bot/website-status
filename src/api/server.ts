@@ -1082,7 +1082,7 @@ export function createServer(): http.Server {
 /**
  * Route and handle a single request.
  */
-async function handleRequest(
+export async function handleRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
 ): Promise<void> {

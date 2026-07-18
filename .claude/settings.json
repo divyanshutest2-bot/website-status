@@ -17,7 +17,8 @@
       "Bash(grep -n '`' src/api/server.ts)",
       "Bash(grep -vE \"LANDING_PAGE_HTML = |^</html>|const html|return \\\\`|\\\\`;\")",
       "Bash(grep -n 'rgba\\(\\\\|#[0-9a-fA-F]\\\\{3,6\\\\}\\\\|color-mix' src/api/server.ts)",
-      "Bash(grep -nE 'rgba|#[0-9a-fA-F]{3,6}|color-mix' src/api/server.ts)"
+      "Bash(grep -nE 'rgba|#[0-9a-fA-F]{3,6}|color-mix' src/api/server.ts)",
+      "Bash(node -e \"JSON.parse\\(require\\('fs'\\).readFileSync\\('vercel.json','utf8'\\)\\); console.log\\('  OK'\\)\")"
     ]
   }
 }
